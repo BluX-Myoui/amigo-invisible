@@ -27,6 +27,7 @@ export function show(...nodes) {
   const screen = el("div", { class: "screen" }, ...nodes);
   [...screen.children].forEach((c, i) => c.style.setProperty("--n", i));
   const token = ++showToken;
+  document.documentElement.classList.remove("lock");   // por si la pantalla anterior había fijado el scroll
   const swap = () => {
     if (token !== showToken) return;              // ya se ha pedido otra pantalla más nueva
     app.replaceChildren(screen);

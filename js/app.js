@@ -349,6 +349,7 @@ async function screenGift(id, d, key) {
     live.textContent = `Te ha tocado regalar a ${receiver}`;
     hint.textContent = "Guárdalo en secreto";
     skip.hidden = true; after.hidden = false;
+    document.documentElement.classList.remove("lock");
     if (!stage.isConnected) return;
     sfx.bell(); confetti(); navigator.vibrate?.(30);
   };
@@ -359,6 +360,8 @@ async function screenGift(id, d, key) {
     E.scene.hidden = true; ticket.hidden = false; skip.hidden = false;
     hint.textContent = "Frota la lámina dorada con el dedo";
     card = scratchCard(foil, { onDone: revealed, onScratch: () => sfx.scratch() });
+    // Mientras se rasca, la pantalla queda fija (solo si todo cabe sin desplazarse).
+    if (skip.getBoundingClientRect().bottom + scrollY <= innerHeight) { scrollTo(0, 0); document.documentElement.classList.add("lock"); }
     if (G) G.from(ticket, { y: 36, opacity: 0, rotation: -1.5, duration: .6, ease: "power3.out", clearProps: "all" });
   };
   skip.addEventListener("click", () => card && card.reveal());
@@ -368,6 +371,7 @@ async function screenGift(id, d, key) {
     if (state !== "sealed") return;
     state = "opening";
     E.seal.disabled = true;
+    E.base.style.visibility = "hidden";
     navigator.vibrate?.([20, 35, 15]);
     sfx.crack();
     if (!receiver) { hint.textContent = "Un momento…"; await secret; if (!receiver || !stage.isConnected) return; }

@@ -113,7 +113,7 @@ export function scratchCard(canvas, { threshold = .47, onDone, onScratch } = {})
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const W = canvas.width = Math.max(2, Math.round(canvas.offsetWidth * dpr));
   const H = canvas.height = Math.max(2, Math.round(canvas.offsetHeight * dpr));
-  const x = canvas.getContext("2d", { willReadFrequently: true });
+  const x = canvas.getContext("2d");
 
   // lámina metálica: degradado, vetas de cepillado y motas
   const g = x.createLinearGradient(0, 0, W, H);
@@ -137,27 +137,40 @@ export function scratchCard(canvas, { threshold = .47, onDone, onScratch } = {})
   x.fillStyle = x.strokeStyle = "#000";            // opaco: borra del todo
   x.lineCap = x.lineJoin = "round"; x.lineWidth = 34 * dpr;
 
-  let done = false, last = null, lastCheck = 0;
+  let done = false, last = null;
   const point = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
   const finish = () => {
     if (done) return; done = true;
     canvas.classList.add("gone");                 // el resto se desvanece (CSS)
     onDone && onDone();
   };
-  const cleared = () => {
-    const d = x.getImageData(0, 0, W, H).data;
-    let clear = 0, total = 0;
-    for (let i = 3; i < d.length; i += 4 * 7) { total++; if (d[i] < 40) clear++; }
-    return clear / total;
+  // Progreso sin leer píxeles (getImageData va a tirones en iPhone): una rejilla
+  // de celdas que se marcan cuando el dedo pasa por encima.
+  const COLS = 30, ROWS = 10, cells = new Uint8Array(COLS * ROWS), R = x.lineWidth / 2;
+  let marked = 0;
+  const mark = (px, py) => {
+    const c0 = Math.max(0, Math.floor((px - R) / W * COLS)), c1 = Math.min(COLS - 1, Math.floor((px + R) / W * COLS));
+    const r0 = Math.max(0, Math.floor((py - R) / H * ROWS)), r1 = Math.min(ROWS - 1, Math.floor((py + R) / H * ROWS));
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const i = r * COLS + c;
+      if (cells[i]) continue;
+      const dx = (c + .5) / COLS * W - px, dy = (r + .5) / ROWS * H - py;
+      if (dx * dx + dy * dy <= R * R) { cells[i] = 1; marked++; }
+    }
   };
+  const markLine = (a, b) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (R / 2)));
+    for (let i = 0; i <= n; i++) mark(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n);
+  };
+  const cleared = () => marked / cells.length;
   const rub = e => {
     if (done || !last) return;
     const p = point(e);
     x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke();
+    markLine(last, p);
     last = p;
     onScratch && onScratch();
-    const now = performance.now();
-    if (now - lastCheck > 140) { lastCheck = now; if (cleared() >= threshold) finish(); }
+    if (cleared() >= threshold) finish();
   };
   canvas.addEventListener("pointerdown", e => {
     if (done) return;
@@ -165,6 +178,7 @@ export function scratchCard(canvas, { threshold = .47, onDone, onScratch } = {})
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     last = point(e);
     x.beginPath(); x.arc(last[0], last[1], x.lineWidth / 2, 0, 7); x.fill();
+    mark(last[0], last[1]);
   });
   canvas.addEventListener("pointermove", rub);
   const up = () => { if (last && !done && cleared() >= threshold) finish(); last = null; };
@@ -192,11 +206,12 @@ export function envelope() {
   const face = () => el("div", { class: "seal-face" }, el("i", {}, "AI"));
   const halfL = el("div", { class: "seal-half l" }, face());
   const halfR = el("div", { class: "seal-half r" }, face());
-  const seal = el("button", { class: "seal", type: "button", "aria-label": "Romper el sello de lacre y abrir el sobre" }, halfL, halfR);
+  const base = face();                             // sello entero debajo: tapa la junta entre las dos mitades hasta que se rompe
+  const seal = el("button", { class: "seal", type: "button", "aria-label": "Romper el sello de lacre y abrir el sobre" }, base, halfL, halfR);
   const letter = el("div", { class: "letter", "aria-hidden": "true" }, "✦");
   const env = el("div", { class: "env" }, el("div", { class: "env-back" }), letter, front, flap, seal);
   const scene = el("div", { class: "env-scene" }, env);
-  return { scene, env, flap, fOut, fIn, letter, seal, halfL, halfR };
+  return { scene, env, flap, fOut, fIn, letter, seal, base, halfL, halfR };
 }
 
 // ---------- anillo de progreso (organizador) ----------
