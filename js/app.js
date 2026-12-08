@@ -1,11 +1,17 @@
 // Pantallas y navegación de la web.
-import { el, show, toast, copy, sleep, reduced, colorFor, initials, drawLink, fmtDate, drawLabel, christmasCountdown } from "./ui.js";
-import { startLights, startSnow, startPointerFX, confetti, burst, spinReel, treeSvg, progressRing } from "./effects.js";
+import { el, show, toast, copy, share, sleep, reduced, colorFor, initials, pad2, drawLink, fmtDate, drawLabel, christmasCountdown } from "./ui.js";
+import { confetti, sfx, isSoundOn, setSound, scratchCard, envelope, progressRing } from "./effects.js";
 import * as store from "./firebase.js";
 
-startLights();
-startSnow();
-startPointerFX();
+// ---------- sonido: botón de la cabecera y clic suave en los botones ----------
+const soundBtn = document.getElementById("sound");
+const paintSound = () => { soundBtn.textContent = `Sonido: ${isSoundOn() ? "ON" : "OFF"}`; soundBtn.setAttribute("aria-pressed", String(isSoundOn())); };
+soundBtn.addEventListener("click", () => { setSound(!isSoundOn()); paintSound(); });
+paintSound();
+document.addEventListener("click", e => {
+  const b = e.target.closest?.("button");
+  if (b && b !== soundBtn && !b.disabled && !b.classList.contains("seal")) sfx.tick();
+}, true);
 
 // ---------- arranque ----------
 if (!store.isConfigured()) {
@@ -35,6 +41,10 @@ function route() {
 }
 addEventListener("popstate", route);
 function go(url) { history.pushState(null, "", url); route(); }
+document.getElementById("brand").addEventListener("click", e => { e.preventDefault(); go(location.pathname); });
+
+const canShare = !!navigator.share;
+const shareBtn = (url, cls) => el("button", { class: cls, onclick: () => share(url, "Enlace copiado") }, canShare ? "Compartir enlace" : "Copiar enlace");
 
 // Pregunta "¿Borrar?" dentro de `container`; `restore` lo deja como estaba.
 function askDelete(container, restore, d, id, onDone) {
@@ -57,20 +67,20 @@ function askDelete(container, restore, d, id, onDone) {
 async function screenHome() {
   const mine = el("div", { class: "stack" }, el("div", { class: "spinner" }));
   const count = el("span", { class: "count", hidden: true });
-  const step = (n, t, d) => el("div", { class: "step spot" }, el("span", { class: "step-n" }, n), el("strong", {}, t), el("span", { class: "hint" }, d));
+  const step = (n, t, d) => el("li", {}, el("span", { class: "num" }, n), el("div", {}, el("strong", {}, t), el("span", { class: "hint" }, d)));
   show(
     el("header", { class: "hero" },
-      treeSvg(),
-      el("span", { class: "badge" }, el("i", { class: "live" }), christmasCountdown()),
+      el("span", { class: "badge" }, christmasCountdown()),
       el("h1", { class: "title" }, "Amigo ", el("em", {}, "Invisible")),
       el("p", { class: "lead" }, "Crea un sorteo, manda el enlace al grupo y cada uno descubre a quién le regala. Nadie más puede verlo.")),
-    el("div", { class: "actions", style: "justify-content:center" },
-      el("button", { class: "primary big shine", onclick: () => go(location.pathname + "#crear") }, "🎁  Crear nuevo sorteo")),
-    el("div", { class: "steps" },
-      step("1", "Añade los nombres", "Solo hace falta escribirlos."),
-      step("2", "Comparte el enlace", "Uno para todo el grupo."),
-      step("3", "Abre tu regalo", "Y descubre a quién le regalas.")),
-    el("section", { class: "card spot" }, el("div", { class: "card-head" }, el("h2", {}, "Tus sorteos"), count), mine)
+    el("div", { class: "actions" },
+      el("button", { class: "primary big", onclick: () => go(location.pathname + "#crear") }, "Crear nuevo sorteo")),
+    el("ol", { class: "steps" },
+      step("01", "Añade los nombres", "Solo hace falta escribirlos."),
+      step("02", "Comparte el enlace", "Uno para todo el grupo."),
+      step("03", "Rompe el sello", "Abre tu sobre y rasca para descubrir a quién le regalas.")),
+    el("div", { class: "rule", "aria-hidden": "true" }, "✦"),
+    el("section", { class: "card" }, el("div", { class: "card-head" }, el("h2", {}, "Tus sorteos"), count), mine)
   );
 
   let items;
@@ -78,16 +88,16 @@ async function screenHome() {
   catch (e) { console.error(e); mine.replaceChildren(el("p", { class: "err" }, "No se han podido cargar tus sorteos.")); return; }
 
   const renderList = () => {
-    count.hidden = !items.length; count.textContent = items.length;
+    count.hidden = !items.length; count.textContent = pad2(items.length);
     if (!items.length) { mine.replaceChildren(el("p", { class: "hint" }, "Aún no has creado ninguno en este navegador.")); return; }
     mine.replaceChildren(el("ul", { class: "list" }, items.map(row)));
   };
-  const row = (d, i) => {
-    const li = el("li", { style: `--i:${i}` });
+  const row = d => {
+    const li = el("li");
     const normal = () => li.replaceChildren(
       el("div", { class: "info" },
         el("span", { class: "who" }, drawLabel(d)),
-        el("span", { class: "hint" }, `${d.people.length} personas` + (fmtDate(d.createdAt) ? ` · ${fmtDate(d.createdAt)}` : ""))),
+        el("span", { class: "mono" }, `${d.people.length} personas` + (fmtDate(d.createdAt) ? ` · ${fmtDate(d.createdAt)}` : ""))),
       el("div", { class: "actions" },
         el("button", { class: "ghost sm", onclick: () => copy(drawLink(d.id), "Enlace copiado") }, "Copiar enlace"),
         el("button", { class: "ghost sm", onclick: () => go("?s=" + d.id) }, "Abrir"),
@@ -107,7 +117,7 @@ function screenCreate() {
   const errEl = el("p", { class: "err", hidden: true });
   const empty = el("p", { class: "hint" }, "Puedes pegar varios separados por comas.");
   const need = el("p", { class: "hint" });
-  const goBtn = el("button", { class: "primary big shine", onclick: () => doCreate() }, "✨ Hacer el sorteo");
+  const goBtn = el("button", { class: "primary big", onclick: () => doCreate() }, "Hacer el sorteo");
 
   const renderChips = (added = []) => {
     chips.replaceChildren(...form.names.map(n => {
@@ -121,7 +131,7 @@ function screenCreate() {
       return li;
     }));
     const n = form.names.length, enough = n >= 3;
-    countEl.textContent = n;
+    countEl.textContent = pad2(n);
     chips.hidden = !n; empty.hidden = !!n;
     goBtn.disabled = !enough;
     need.hidden = enough; need.textContent = `Hacen falta al menos 3 personas (${n} de 3).`;
@@ -137,18 +147,18 @@ function screenCreate() {
       form.names.push(v); added.push(v);
     }
     errEl.hidden = !error; errEl.textContent = error;
-    if (error && !added.length) input.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 260 });
+    if (error && !added.length && !reduced) input.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 260 });
     input.value = "";
     renderChips(added);
     input.focus();
   };
   input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add(); } });
 
-  show(
+  const screen = show(
     el("header", { class: "hero" },
       el("div", { class: "eyebrow" }, "Nuevo sorteo"),
       el("h1", {}, "¿Quién ", el("em", {}, "participa"), "?")),
-    el("div", { class: "card glow" },
+    el("div", { class: "card" },
       el("div", { class: "card-head" }, el("h2", {}, "Participantes"), countEl),
       el("div", { class: "row" }, input, el("button", { class: "ghost add", onclick: add, "aria-label": "Añadir" }, "+ Añadir")),
       errEl, chips, empty,
@@ -157,20 +167,22 @@ function screenCreate() {
       need)
   );
   renderChips();
-  input.focus();
+  screen.ready.then(() => input.focus());
 }
 
 async function doCreate() {
   const people = form.names.slice();
   const box = el("div", { class: "shuffle" });
   const tags = people.map(n => { const t = el("div", { class: "tag" }, n); box.append(t); return t; });
-  show(el("div", { class: "card glow center" }, el("div", { class: "eyebrow" }, "Sorteando"), el("h2", {}, "Mezclando papelitos…"), box));
+  await show(el("div", { class: "card center" }, el("div", { class: "eyebrow" }, "Sorteando"), el("h2", {}, "Mezclando papelitos…"), box)).ready;
   const saving = store.createDraw(people);
+  saving.catch(() => {});                          // el error se trata más abajo
   for (let r = 0; r < 5; r++) {
     tags.forEach(t => {
       const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 80;
       t.style.transform = `translate(calc(-50% + ${Math.cos(a) * d * 1.6}px), calc(-50% + ${Math.sin(a) * d * .7}px)) rotate(${(Math.random() - .5) * 34}deg)`;
     });
+    if (!reduced) sfx.paper();
     await sleep(420);
   }
   tags.forEach(t => (t.style.transform = "translate(-50%,-50%) scale(.6)"));
@@ -183,12 +195,13 @@ async function doCreate() {
       el("header", { class: "hero" },
         el("div", { class: "eyebrow" }, "Sorteo hecho"),
         el("h1", {}, "Manda este ", el("em", {}, "enlace"), " al grupo")),
-      el("div", { class: "card glow" },
+      el("div", { class: "card" },
         el("div", { class: "linkbox" }, url),
         el("div", { class: "actions" },
-          el("button", { class: "primary big shine", onclick: () => copy(url, "Enlace copiado") }, "Copiar enlace"),
+          shareBtn(url, "primary big"),
+          canShare && el("button", { class: "ghost", onclick: () => copy(url, "Enlace copiado") }, "Copiar"),
           el("button", { class: "ghost", onclick: () => go("?s=" + id) }, "Abrir el sorteo")),
-        el("p", { class: "hint" }, "Cada persona entra, toca su nombre y abre su regalo. Ese nombre queda bloqueado para los demás. Nadie, tampoco tú, puede ver lo que les ha tocado a los otros."))
+        el("p", { class: "hint" }, "Cada persona entra, toca su nombre y abre su sobre. Ese nombre queda bloqueado para los demás. Nadie, tampoco tú, puede ver lo que les ha tocado a los otros."))
     );
   } catch (e) {
     console.error(e);
@@ -210,8 +223,7 @@ async function screenDraw(id) {
   }
   const isOwner = d.ownerUid === store.uid;
   let claims = {};
-  const grid = el("div", { class: "people intro" });
-  setTimeout(() => grid.classList.remove("intro"), 1600);
+  const roster = el("ul", { class: "roster" });
   const ownerBox = el("div");
   const meta = [d.budget && `Presupuesto: ${d.budget}`, d.date && `Intercambio: ${d.date}`].filter(Boolean);
 
@@ -225,37 +237,37 @@ async function screenDraw(id) {
       el("div", { class: "eyebrow" }, d.title || "Amigo Invisible"),
       el("h1", {}, "¿Quién ", el("em", {}, "eres"), "?"),
       el("p", { class: "lead" }, "Toca tu nombre. Al entrar, tu nombre se bloquea y nadie más podrá abrirlo."),
-      meta.length && el("div", { class: "meta" }, meta.map(m => el("span", { class: "pill" }, m)))),
-    grid, ownerBox
+      meta.length > 0 && el("div", { class: "meta" }, meta.map(m => el("span", { class: "pill" }, m)))),
+    roster, ownerBox
   );
 
   const render = () => {
-    grid.replaceChildren(...d.people.map((n, i) => {
+    roster.replaceChildren(...d.people.map((n, i) => {
       const c = claims[String(i)], mine = c && c.uid === store.uid, taken = c && !mine;
-      return el("button", {
-        class: "person spot" + (taken ? " taken" : " tilt") + (mine ? " mine" : ""), style: `--i:${i}`, "aria-disabled": taken ? "true" : null,
+      return el("li", {}, el("button", {
+        class: "person" + (taken ? " taken" : "") + (mine ? " mine" : ""), "aria-disabled": taken ? "true" : null,
         onclick: () => taken ? toast(`${n} ya ha entrado. Si eres tú, avisa a quien organiza.`) : mine ? screenGift(id, d, String(i)) : screenConfirm(id, d, String(i))
       },
-        el("div", { class: "avatar", style: `--c:${colorFor(n)}` }, initials(n)), el("span", {}, n),
-        mine ? el("small", {}, "★ Eres tú") : taken ? el("small", {}, "🔒 Ya ha entrado") : el("small", { class: "go" }, "Soy yo →"));
+        el("span", { class: "num" }, pad2(i + 1)), el("span", { class: "nm" }, n),
+        mine ? el("small", {}, "✦ Eres tú") : taken ? el("small", {}, "Ya ha entrado") : el("small", {}, "Soy yo →")));
     }));
     if (isOwner) renderOwner();
   };
 
   const renderOwner = () => {
     const count = Object.keys(claims).length;
-    ownerBox.replaceChildren(el("div", { class: "card spot" },
+    ownerBox.replaceChildren(el("div", { class: "card" },
       el("div", { class: "owner-head" },
         progressRing(count, d.people.length),
         el("div", { class: "stack", style: "gap:4px" },
-          el("div", { class: "eyebrow" }, "Solo lo ves tú"),
+          el("div", { class: "mono" }, "Solo lo ves tú"),
           el("h2", {}, `Han entrado ${count} de ${d.people.length}`))),
       el("div", { class: "actions" },
-        el("button", { class: "primary sm", onclick: () => copy(drawLink(id), "Enlace copiado") }, "Copiar enlace del grupo"),
+        shareBtn(drawLink(id), "primary sm"),
         el("button", { class: "ghost sm", onclick: () => go(location.pathname) }, "Mis sorteos")),
       el("ul", { class: "list" }, d.people.map((n, i) => {
         const k = String(i), c = claims[k];
-        const li = el("li", {}, el("span", { class: "who" }, n));
+        const li = el("li", {}, el("span", { class: "who" }, el("span", { class: "num" }, pad2(i + 1)), n));
         if (!c) { li.append(el("span", { class: "status out" }, "Sin entrar")); return li; }
         const free = el("button", { class: "ghost sm" }, "Liberar");
         free.addEventListener("click", () => {
@@ -264,7 +276,7 @@ async function screenDraw(id) {
               el("button", { class: "primary sm", onclick: async () => { try { await store.freeClaim(id, k); toast(`${n} liberado`); } catch (e) { toast("No se ha podido liberar"); } } }, "Liberar"),
               el("button", { class: "ghost sm", onclick: render }, "Cancelar")));
         });
-        li.append(el("div", { class: "actions", style: "align-items:center" }, el("span", { class: "status in" }, c.uid === store.uid ? "Eres tú" : "Ha entrado"), free));
+        li.append(el("div", { class: "actions" }, el("span", { class: "status in" }, c.uid === store.uid ? "Eres tú" : "Ha entrado"), free));
         return li;
       })),
       el("div", { class: "divider" }),
@@ -273,16 +285,13 @@ async function screenDraw(id) {
   };
 
   render();
-  unsub = store.watchClaims(id, c => {
-    claims = c;
-    if (document.body.contains(grid)) render();
-  });
+  unsub = store.watchClaims(id, c => { claims = c; render(); });
 }
 
 function screenConfirm(id, d, key) {
   stopWatching();
   const name = d.people[Number(key)];
-  const yes = el("button", { class: "primary big shine" }, "Sí, soy yo");
+  const yes = el("button", { class: "primary big" }, "Sí, soy yo");
   const err = el("p", { class: "err", hidden: true });
   yes.addEventListener("click", async () => {
     yes.disabled = true; yes.textContent = "Entrando…";
@@ -296,67 +305,91 @@ function screenConfirm(id, d, key) {
         : "No se ha podido entrar. Comprueba tu conexión y vuelve a intentarlo.";
     }
   });
-  show(el("div", { class: "card glow center", style: "padding:40px 22px" },
-    el("div", { class: "avatar xl", style: `--c:${colorFor(name)}` }, initials(name)),
+  show(el("div", { class: "card center", style: "padding:40px 22px" },
+    el("div", { class: "monogram", style: `--c:${colorFor(name)}` }, initials(name)),
     el("h1", {}, "¿Eres ", el("em", {}, name), "?"),
     el("p", { class: "lead" }, `Al confirmar, el nombre ${name} quedará bloqueado en este móvil u ordenador. Nadie más podrá abrirlo.`),
     err,
     el("div", { class: "actions" }, yes, el("button", { class: "ghost", onclick: () => screenDraw(id) }, "No, volver"))));
 }
 
-// ---------- el regalo ----------
+// ---------- el sobre lacrado y el rasca y gana ----------
 async function screenGift(id, d, key) {
   stopWatching();
   const giver = d.people[Number(key)];
   show(el("div", { class: "spinner" }));
   let receiver = null;
   try { receiver = await store.readSecret(id, key); } catch (e) { console.error(e); }
-  if (!receiver) return show(el("div", { class: "card" }, el("h2", {}, "No se puede abrir tu regalo"),
+  if (!receiver) return show(el("div", { class: "card" }, el("h2", {}, "No se puede abrir tu sobre"),
     el("p", { class: "lead" }, "Este nombre está bloqueado en otro móvil u ordenador, o el sorteo se ha borrado. Si eres tú, pide a quien organiza que lo libere y vuelve a entrar."),
     el("div", { class: "actions" }, el("button", { class: "ghost", onclick: () => screenDraw(id) }, "Volver"))));
 
-  let taps = 0;
-  const dots = el("div", { class: "taps" }, el("i"), el("i"), el("i"));
-  const hint = el("p", { class: "hint" }, "Toca el regalo 3 veces para abrirlo");
-  const slot = el("div", { class: "slot", hidden: true });
+  const G = reduced ? null : window.gsap;          // sin GSAP o con movimiento reducido: directo a la tarjeta
+  const E = envelope();
+  const hint = el("p", { class: "mono" }, "Pulsa el sello de lacre para abrir tu sobre");
+  const name = el("div", { class: "name" + (receiver.length > 14 ? " long" : ""), "aria-hidden": "true" }, receiver);
+  const foil = el("canvas", { role: "img", "aria-label": "Lámina dorada. Frótala para descubrir el nombre, o usa el botón Revelar de golpe." });
+  const live = el("p", { class: "sr", "aria-live": "polite" });
+  const ticket = el("div", { class: "ticket", hidden: true },
+    el("span", { class: "mono" }, "Te ha tocado regalar a"),
+    el("div", { class: "scratch" }, name, foil),
+    el("span", { class: "mono" }, `Nº ${pad2(Number(key) + 1)} / ${pad2(d.people.length)} · Confidencial`));
+  const skip = el("button", { class: "link", hidden: true }, "Revelar de golpe");
   const after = el("div", { class: "center stack", hidden: true },
     el("div", { class: "meta" }, d.budget && el("span", { class: "pill" }, `Presupuesto: ${d.budget}`), d.date && el("span", { class: "pill" }, `Intercambio: ${d.date}`)),
-    el("p", { class: "hint" }, "🤫 Es secreto. Puedes volver a verlo desde este mismo móvil u ordenador."),
+    el("p", { class: "hint" }, "Es secreto. Puedes volver a verlo desde este mismo móvil u ordenador."),
     el("div", { class: "actions" }, el("button", { class: "ghost", onclick: () => screenDraw(id) }, "Volver")));
-  const gift = el("button", { class: "gift", "aria-label": "Tocar el regalo" },
-    el("div", { class: "box" }, el("div", { class: "rib" })),
-    el("div", { class: "lid" }, el("div", { class: "rib" }), el("div", { class: "bow" })));
-  const stage = el("div", { class: "card glow stage" });
+  const stage = el("div", { class: "stage" },
+    el("div", { class: "eyebrow" }, d.title || "Amigo Invisible"),
+    el("h1", {}, "Hola, ", el("em", {}, giver)),
+    E.scene, ticket, hint, skip, live, after);
 
-  gift.addEventListener("click", async () => {
-    if (taps >= 3) return;
-    taps++;
-    dots.children[taps - 1].classList.add("on");
-    gift.style.setProperty("--glow", taps);
-    gift.classList.remove("s1", "s2"); void gift.offsetWidth;
-    if (taps < 3) {
-      gift.classList.add(taps === 1 ? "s1" : "s2");
-      burst(gift, 6 + taps * 6);
-      hint.textContent = taps === 1 ? "Un poco más…" : "¡Una vez más!";
-      return;
-    }
-    gift.classList.add("open");
-    burst(gift, 34);
-    if (!reduced) stage.animate([{ transform: "translate(0,0)" }, { transform: "translate(-4px,2px)" }, { transform: "translate(4px,-2px)" }, { transform: "translate(0,0)" }], { duration: 220 });
-    hint.textContent = "Te ha tocado regalar a…";
-    await sleep(550);
-    gift.hidden = true; dots.hidden = true; slot.hidden = false;
-    await spinReel(slot, d.people.filter(n => n !== giver), receiver);
-    // de golpe, sin frenar
-    slot.replaceChildren(el("div", { class: "name land" }, receiver));
-    stage.classList.add("revealed");
-    hint.textContent = "Te ha tocado regalar a";
-    confetti(); burst(slot, 40);
-    after.hidden = false;
+  let state = "sealed", tl = null, card = null;   // sealed → opening → ticket → done
+
+  const revealed = () => {
+    if (state === "done") return; state = "done";
+    name.removeAttribute("aria-hidden");
+    live.textContent = `Te ha tocado regalar a ${receiver}`;
+    hint.textContent = "Guárdalo en secreto";
+    skip.hidden = true; after.hidden = false;
+    if (!stage.isConnected) return;
+    sfx.bell(); confetti(); navigator.vibrate?.(30);
+  };
+
+  const showTicket = () => {
+    if (state === "ticket" || state === "done" || !stage.isConnected) return;
+    state = "ticket";
+    E.scene.hidden = true; ticket.hidden = false; skip.hidden = false;
+    hint.textContent = "Frota la lámina dorada con el dedo";
+    card = scratchCard(foil, { onDone: revealed, onScratch: () => sfx.scratch() });
+    if (G) G.from(ticket, { y: 36, opacity: 0, rotation: -1.5, duration: .6, ease: "power3.out", clearProps: "all" });
+  };
+  skip.addEventListener("click", () => card && card.reveal());
+
+  // Paso A: se rompe el lacre, se abre la solapa en 3D y sube la tarjeta.
+  E.seal.addEventListener("click", () => {
+    if (state !== "sealed") return;
+    state = "opening";
+    E.seal.disabled = true;
+    navigator.vibrate?.([20, 35, 15]);
+    sfx.crack();
+    if (!G) return showTicket();
+    hint.textContent = "Toca para saltar la animación";
+    tl = G.timeline({ onComplete: showTicket })
+      .to(E.seal, { scale: .9, duration: .07 })
+      .to(E.seal, { scale: 1, duration: .12, ease: "back.out(3)" })
+      .to(E.halfL, { x: -16, y: 250, rotation: -55, opacity: 0, duration: .8, ease: "power2.in" }, "<")
+      .to(E.halfR, { x: 22, y: 270, rotation: 70, opacity: 0, duration: .85, ease: "power2.in" }, "<.04")
+      .to(E.env, { y: 70, duration: .9, ease: "power2.inOut" }, "-=.45")
+      .to(E.flap, { rotateX: 180, duration: .9, ease: "power2.inOut", onStart: () => sfx.paper() }, "<")
+      .set(E.flap, { zIndex: 1 }, "<.45")           // a medio giro pasa por detrás de la tarjeta
+      .to(E.letter, { yPercent: -58, duration: .75, ease: "power3.out", onStart: () => sfx.paper() })
+      .to(E.scene, { y: 30, opacity: 0, duration: .35, ease: "power2.in" }, "+=.15");
   });
+  // Cualquier toque durante la apertura la termina al momento.
+  stage.addEventListener("click", e => { if (state === "opening" && tl && !E.seal.contains(e.target)) tl.progress(1); });
 
-  stage.append(el("h1", { style: "text-align:center" }, "Hola, ", el("em", {}, giver)), gift, dots, hint, slot, after);
-  show(el("div", { class: "eyebrow", style: "align-self:center" }, d.title || "Amigo Invisible"), stage);
+  show(stage);
 }
 
 route();

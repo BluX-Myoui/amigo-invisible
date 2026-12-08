@@ -20,12 +20,29 @@ export const el = (tag, attrs = {}, ...kids) => {
 
 const app = document.getElementById("app");
 
-// Cambia la pantalla. Cada bloque entra con un pequeño retraso escalonado.
+// Cambia la pantalla con una transición suave (View Transitions API) si el navegador la soporta.
+// Devuelve la pantalla; `screen.ready` se resuelve cuando ya está en el documento.
+let showToken = 0;
 export function show(...nodes) {
   const screen = el("div", { class: "screen" }, ...nodes);
   [...screen.children].forEach((c, i) => c.style.setProperty("--n", i));
-  app.replaceChildren(screen);
-  window.scrollTo({ top: 0, behavior: "auto" });
+  const token = ++showToken;
+  const swap = () => {
+    if (token !== showToken) return;              // ya se ha pedido otra pantalla más nueva
+    app.replaceChildren(screen);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  };
+  const loading = nodes.length === 1 && nodes[0]?.classList?.contains("spinner");
+  if (document.startViewTransition && !reduced && !loading) {
+    try {
+      const vt = document.startViewTransition(swap);
+      vt.ready.catch(() => {}); vt.finished.catch(() => {});
+      screen.ready = vt.updateCallbackDone.catch(() => {});
+      return screen;
+    } catch (e) { /* sigue sin transición */ }
+  }
+  swap();
+  screen.ready = Promise.resolve();
   return screen;
 }
 
@@ -39,6 +56,15 @@ export function toast(msg) {
   toastT = setTimeout(() => (t.hidden = true), 2600);
 }
 
+// Abre el menú de compartir del móvil (WhatsApp, etc.). Si no existe, copia el enlace.
+export async function share(url, okMsg) {
+  if (navigator.share) {
+    try { await navigator.share({ title: "Amigo Invisible", text: "Entra y descubre a quién le regalas:", url }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  copy(url, okMsg);
+}
+
 export async function copy(text, okMsg) {
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch (e) { prompt("Copia este enlace:", text); }
@@ -46,8 +72,9 @@ export async function copy(text, okMsg) {
 
 export const sleep = ms => new Promise(r => setTimeout(r, reduced ? 0 : ms));
 
-const PALETTE = ["#d6343f", "#c08a12", "#1f8a5b", "#2f6fb0", "#8a4fbf", "#c2602e", "#0f7c7c", "#b03a78"];
+const PALETTE = ["#8F1D27", "#B48A3E", "#2F5D4A", "#3F5873", "#6B4A6E", "#A0552D", "#2E6B6B", "#8A3A5C"];
 export const colorFor = name => PALETTE[[...name].reduce((a, c) => a + c.codePointAt(0), 0) % PALETTE.length];
+export const pad2 = n => String(n).padStart(2, "0");
 export const initials = n => n.split(" ").filter(Boolean).slice(0, 2).map(w => [...w][0].toUpperCase()).join("");
 
 export const shuffled = arr => {
