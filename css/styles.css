@@ -19,14 +19,17 @@
 html, body { min-height: 100% }
 body {
   margin: 0; color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55;
-  background: radial-gradient(120% 90% at 50% 0%, var(--paper) 55%, var(--paper2) 130%) fixed, var(--paper);
+  background: var(--paper);
   padding: calc(30px + env(safe-area-inset-top, 0px)) max(30px, calc(18px + env(safe-area-inset-right, 0px))) calc(72px + env(safe-area-inset-bottom, 0px)) max(30px, calc(18px + env(safe-area-inset-left, 0px)));
   overflow-x: hidden; -webkit-font-smoothing: antialiased;
 }
+/* degradado de fondo en su propia capa fija (sin background-attachment: fixed, que da tirones al hacer scroll) */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 90% at 50% 0%, var(--paper) 55%, var(--paper2) 130%) }
 ::selection { background: rgba(180,138,62,.35) }
 
 /* ---------- textura y marco ---------- */
-.grain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; opacity: .04 }
+/* El grano (feTurbulence) se dibuja una vez en una tesela pequeña y se repite: mucho más ligero en móvil que un filtro a pantalla completa. */
+.grain { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: .04; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 220px 220px }
 .frame-border { position: fixed; inset: 12px; z-index: 39; pointer-events: none; border: 1px solid var(--line2) }
 .frame-border span { position: absolute; font-size: 11px; line-height: 1; color: var(--gold); padding: 2px 4px }
 .frame-border span:nth-child(1) { top: -8px; left: -8px }
@@ -164,13 +167,14 @@ input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgb
 /* ---------- el sobre lacrado ---------- */
 .stage { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center }
 .env-scene { width: min(340px, 82vw); padding-top: 74px }
-.env { position: relative; width: 100%; aspect-ratio: 3 / 2; perspective: 900px; filter: drop-shadow(0 14px 14px rgba(22,40,33,.13)) }
+.env { position: relative; width: 100%; aspect-ratio: 3 / 2; perspective: 900px; will-change: transform }
 .env svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible }
-.env-back { position: absolute; inset: 0; background: var(--lining); border-radius: 3px;
+.env-back { position: absolute; inset: 0; background: var(--lining); border-radius: 3px; box-shadow: 0 16px 22px -8px rgba(22,40,33,.28);
   background-image: radial-gradient(rgba(180,138,62,.5) 1px, transparent 1.4px); background-size: 14px 14px }
 .letter { position: absolute; left: 5%; right: 5%; top: 6%; bottom: 5%; z-index: 2; background: var(--card); border: 1px solid var(--line2); display: grid; place-items: center; color: var(--gold); font-size: 20px }
 .letter::before { content: ""; position: absolute; inset: 7px; border: 1px solid var(--line) }
 .env-front { z-index: 3 }
+.env-flap, .letter, .seal-half { will-change: transform }
 .env-flap { position: absolute; left: 0; right: 0; top: 0; height: 60%; z-index: 4; transform-origin: 50% 0; transform-style: preserve-3d }
 .env-flap svg { backface-visibility: hidden; -webkit-backface-visibility: hidden }
 .env-flap .f-in { transform: rotateX(180deg) }

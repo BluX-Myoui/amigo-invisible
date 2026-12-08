@@ -317,17 +317,14 @@ function screenConfirm(id, d, key) {
 async function screenGift(id, d, key) {
   stopWatching();
   const giver = d.people[Number(key)];
-  show(el("div", { class: "spinner" }));
+  // El nombre se pide en segundo plano: el sobre aparece al momento, sin pantalla de carga.
   let receiver = null;
-  try { receiver = await store.readSecret(id, key); } catch (e) { console.error(e); }
-  if (!receiver) return show(el("div", { class: "card" }, el("h2", {}, "No se puede abrir tu sobre"),
-    el("p", { class: "lead" }, "Este nombre está bloqueado en otro móvil u ordenador, o el sorteo se ha borrado. Si eres tú, pide a quien organiza que lo libere y vuelve a entrar."),
-    el("div", { class: "actions" }, el("button", { class: "ghost", onclick: () => screenDraw(id) }, "Volver"))));
+  const secret = store.readSecret(id, key).then(r => (receiver = r), e => { console.error(e); return null; });
 
   const G = reduced ? null : window.gsap;          // sin GSAP o con movimiento reducido: directo a la tarjeta
   const E = envelope();
   const hint = el("p", { class: "mono" }, "Pulsa el sello de lacre para abrir tu sobre");
-  const name = el("div", { class: "name" + (receiver.length > 14 ? " long" : ""), "aria-hidden": "true" }, receiver);
+  const name = el("div", { class: "name", "aria-hidden": "true" });
   const foil = el("canvas", { role: "img", "aria-label": "Lámina dorada. Frótala para descubrir el nombre, o usa el botón Revelar de golpe." });
   const live = el("p", { class: "sr", "aria-live": "polite" });
   const ticket = el("div", { class: "ticket", hidden: true },
@@ -342,7 +339,7 @@ async function screenGift(id, d, key) {
   const stage = el("div", { class: "stage" },
     el("div", { class: "eyebrow" }, d.title || "Amigo Invisible"),
     el("h1", {}, "Hola, ", el("em", {}, giver)),
-    E.scene, ticket, hint, skip, live, after);
+    hint, E.scene, ticket, skip, live, after);
 
   let state = "sealed", tl = null, card = null;   // sealed → opening → ticket → done
 
@@ -367,12 +364,13 @@ async function screenGift(id, d, key) {
   skip.addEventListener("click", () => card && card.reveal());
 
   // Paso A: se rompe el lacre, se abre la solapa en 3D y sube la tarjeta.
-  E.seal.addEventListener("click", () => {
+  E.seal.addEventListener("click", async () => {
     if (state !== "sealed") return;
     state = "opening";
     E.seal.disabled = true;
     navigator.vibrate?.([20, 35, 15]);
     sfx.crack();
+    if (!receiver) { hint.textContent = "Un momento…"; await secret; if (!receiver || !stage.isConnected) return; }
     if (!G) return showTicket();
     hint.textContent = "Toca para saltar la animación";
     tl = G.timeline({ onComplete: showTicket })
@@ -389,7 +387,15 @@ async function screenGift(id, d, key) {
   // Cualquier toque durante la apertura la termina al momento.
   stage.addEventListener("click", e => { if (state === "opening" && tl && !E.seal.contains(e.target)) tl.progress(1); });
 
-  show(stage);
+  const screen = show(stage);
+  screen.ready.then(() => secret).then(r => {
+    if (!stage.isConnected) return;
+    if (!r) return show(el("div", { class: "card" }, el("h2", {}, "No se puede abrir tu sobre"),
+      el("p", { class: "lead" }, "Este nombre está bloqueado en otro móvil u ordenador, o el sorteo se ha borrado. Si eres tú, pide a quien organiza que lo libere y vuelve a entrar."),
+      el("div", { class: "actions" }, el("button", { class: "ghost", onclick: () => screenDraw(id) }, "Volver"))));
+    name.textContent = r;
+    if (r.length > 14) name.classList.add("long");
+  });
 }
 
 route();
