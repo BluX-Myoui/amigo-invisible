@@ -1,4 +1,4 @@
-// Efectos: confeti, sonido (Web Audio), rasca y gana, sobre lacrado y anillo de progreso.
+// Efectos: confeti, sonido (Web Audio), rasca y gana, sobre lacrado 2D y anillo de progreso.
 import { el, reduced } from "./ui.js";
 
 // ---------- confeti en pan de oro, lacre y crema ----------
@@ -73,6 +73,13 @@ export const sfx = {
     o.frequency.setValueAtTime(950, t); o.frequency.exponentialRampToValueAtTime(260, t + .05);
     o.connect(env(a, t, .1, .002, .07)); o.start(t); o.stop(t + .1);
   },
+  // golpecito de un trozo de lacre al caer
+  tap() {
+    const a = audio(); if (!a) return; const t = a.currentTime;
+    const o = a.createOscillator(); o.type = "triangle";
+    o.frequency.setValueAtTime(700, t); o.frequency.exponentialRampToValueAtTime(220, t + .05);
+    o.connect(env(a, t, .07, .002, .06)); o.start(t); o.stop(t + .1);
+  },
   // crujido del lacre: tres chasquidos secos y un golpe grave
   crack() {
     const a = audio(); if (!a) return; const t = a.currentTime;
@@ -129,9 +136,9 @@ export function scratchCard(canvas, { threshold = .47, onDone, onScratch } = {})
   }
   x.strokeStyle = "rgba(70,45,5,.35)"; x.lineWidth = dpr; x.strokeRect(6 * dpr, 6 * dpr, W - 12 * dpr, H - 12 * dpr);
   x.fillStyle = "rgba(60,38,4,.62)"; x.textAlign = "center"; x.textBaseline = "middle";
-  x.font = `700 ${11 * dpr}px "JetBrains Mono", ui-monospace, monospace`;
-  try { x.letterSpacing = `${1.6 * dpr}px`; } catch (e) {}
-  x.fillText("✦  RASCA AQUÍ  ✦", W / 2, H / 2);
+  x.font = `800 ${13 * dpr}px Manrope, system-ui, sans-serif`;
+  try { x.letterSpacing = `${.4 * dpr}px`; } catch (e) {}
+  x.fillText("Rasca aquí", W / 2, H / 2);
 
   x.globalCompositeOperation = "destination-out";
   x.fillStyle = x.strokeStyle = "#000";            // opaco: borra del todo
@@ -188,6 +195,7 @@ export function scratchCard(canvas, { threshold = .47, onDone, onScratch } = {})
 }
 
 // ---------- el sobre lacrado ----------
+// Alternativa al sobre 3D (scene3d.js) cuando el móvil no puede con él.
 // Solo construye las piezas; la coreografía (GSAP) está en screenGift().
 export function envelope() {
   const svg = (cls, box, inner) => {
@@ -208,7 +216,7 @@ export function envelope() {
   const halfR = el("div", { class: "seal-half r" }, face());
   const base = face();                             // sello entero debajo: tapa la junta entre las dos mitades hasta que se rompe
   const seal = el("button", { class: "seal", type: "button", "aria-label": "Romper el sello de lacre y abrir el sobre" }, base, halfL, halfR);
-  const letter = el("div", { class: "letter", "aria-hidden": "true" }, "✦");
+  const letter = el("div", { class: "letter", "aria-hidden": "true" });
   const env = el("div", { class: "env" }, el("div", { class: "env-back" }), letter, front, flap, seal);
   const scene = el("div", { class: "env-scene" }, env);
   return { scene, env, flap, fOut, fIn, letter, seal, base, halfL, halfR };

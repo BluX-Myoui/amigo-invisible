@@ -7,23 +7,28 @@
 <meta name="description" content="Organiza tu amigo invisible a distancia con un solo enlace.">
 <title>Amigo Invisible</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%238F1D27'/><circle cx='50' cy='50' r='33' fill='none' stroke='%235C0E15' stroke-width='3'/><path d='M50 28l6 16 16 6-16 6-6 16-6-16-16-6 16-6z' fill='%23F4EEE1'/></svg>">
+<!-- el modo oscuro guardado se aplica antes de pintar, para que no parpadee -->
+<script>try{if(localStorage.getItem("ai-tema")==="oscuro")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600;1,9..144,800&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Manrope:wght@500;700;800&family=Square+Peg&display=swap">
 <link rel="stylesheet" href="css/styles.css">
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<!-- grano de papel -->
+<!-- borde de correo aéreo y grano de papel -->
+<div class="airmail" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
-<!-- marco editorial -->
-<div class="frame-border" aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div>
+<!-- tinta irregular de los tampones y el matasellos -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8"/></filter></svg>
 
-<header class="masthead">
-  <a class="brand" href="./" id="brand">Amigo Invisible</a>
-  <span class="mast-mid" aria-hidden="true">Correspondencia secreta</span>
-  <button id="sound" class="mono-btn" type="button" aria-pressed="true">Sonido: ON</button>
+<header class="bar">
+  <a class="rlabel" href="./" id="brand"><b>R</b><span>Amigo invisible<small>Correo secreto</small></span></a>
+  <div class="toggles">
+    <button id="theme" type="button">Pasar a oscuro</button>
+    <button id="sound" type="button">Quitar el sonido</button>
+  </div>
 </header>
 
 <canvas id="confetti" aria-hidden="true"></canvas>

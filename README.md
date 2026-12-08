@@ -1,6 +1,6 @@
 # 🎁 Amigo Invisible
 
-Web para organizar sorteos de amigo invisible a distancia. El organizador escribe los nombres, hace el sorteo y manda **un único enlace** al grupo. Cada persona entra desde su móvil, toca su nombre y abre un regalo animado que le dice a quién le toca regalar.
+Web para organizar sorteos de amigo invisible a distancia. El organizador escribe los nombres, hace el sorteo y manda **un único enlace** al grupo. Cada persona entra desde su móvil, toca su nombre, rompe el sello de lacre de su sobre y rasca una lámina dorada para descubrir a quién le toca regalar.
 
 - Cuando alguien entra en su nombre, **ese nombre queda bloqueado** para los demás.
 - **Nadie puede ver lo que les ha tocado a los otros**, tampoco el organizador. Lo garantizan las reglas del servidor, no solo la página.
@@ -39,29 +39,31 @@ Web para organizar sorteos de amigo invisible a distancia. El organizador escrib
 ### Organizador
 - Botón **Crear nuevo sorteo**.
 - El formulario **solo pide los nombres**: de 3 a 60 personas y hasta 40 caracteres por nombre. Se pueden pegar varios separados por comas, punto y coma o saltos de línea, y avisa si un nombre está repetido (sin distinguir mayúsculas).
-- Animación de "papelitos" mezclándose mientras se guarda el sorteo.
-- Un **enlace nuevo por cada sorteo**, con botón para copiarlo.
+- Animación de sobres mezclándose mientras se guarda el sorteo.
+- Un **enlace nuevo por cada sorteo**, con botón para copiarlo. En móvil abre el menú de compartir (WhatsApp, etc.).
 - **Cada sorteo es independiente**: aunque se repitan los nombres, cada uno tiene su propio enlace, sus propios nombres cogidos y sus propios resultados. Los anteriores siguen existiendo hasta que se borren.
 - **Tus sorteos**: lista de los sorteos creados desde ese navegador, con los botones *Copiar enlace*, *Abrir* y *Borrar*. Borrar pide confirmación.
 - Panel de organizador dentro de cada sorteo, que solo ve quien lo creó:
-  - Anillo de progreso y el texto *"Han entrado X de N"*, en directo.
+  - Anillo de progreso y el texto *"Han abierto su sobre X de N"*, en directo.
   - Estado de cada persona: *Sin entrar* o *Ha entrado*.
   - **Liberar** un nombre, por si alguien entró por error o cambió de móvil.
   - **Borrar sorteo**.
 
 ### Participantes
-- Pantalla **¿Quién eres?** con una tarjeta por persona. Cada una lleva una bola de Navidad con sus iniciales.
-- Confirmación *"¿Eres X?"* antes de bloquear el nombre.
-- **Regalo animado**: hay que tocarlo 3 veces. Echa chispas, brilla y se sacude cada vez más, hasta que sale volando la tapa.
-- **Ruleta tipo tragaperras**: los nombres pasan acelerando, nunca sale el mismo dos veces seguidas y se planta **de golpe** en el resultado, con rayos de luz y confeti.
-- Los nombres ya usados aparecen apagados con 🔒 *"Ya ha entrado"*. Se actualiza en directo, sin recargar.
-- Desde el mismo móvil se puede volver a ver el resultado: la tarjeta propia aparece como *"★ Eres tú"*.
+- Pantalla **¿Quién eres?**: una hoja de registro con un renglón por persona, con el nombre escrito a mano.
+- La confirmación *"¿Eres X?"* se abre en el propio renglón, antes de reservar el nombre.
+- **Sobre lacrado en 3D** (Three.js): al pulsar el sello, el lacre se parte en tres trozos, la solapa se abre y sale la tarjeta. La apertura no se puede saltar. Si el móvil no puede con el 3D, se usa un sobre 2D equivalente.
+- **Rasca y gana**: el nombre está bajo una lámina dorada que se borra con el dedo o el ratón. Al despejar cerca de la mitad se revela, con campanilla y confeti. Siempre hay un botón *Revelar de golpe*.
+- Los nombres ya usados llevan un tampón *"Entregado"*. Se actualiza en directo, sin recargar.
+- Desde el mismo móvil se puede volver a ver el resultado: el renglón propio lleva el tampón *"Tu sobre"*.
 
 ### General
-- Estilo navideño moderno: aurora de colores, nieve con profundidad que se inclina con el ratón, guirnalda de luces, colinas nevadas, tarjetas de cristal y bordes de degradado que giran.
-- Cuenta atrás *"Faltan X días para Navidad"* en la portada.
+- Estética de **correo postal**: borde de sobre aéreo a rayas, sello con matasellos (con la fecha del día), etiqueta de certificado como marca, nombres escritos a mano y tampones de caucho.
+- **Modo claro y oscuro**, con un botón en la cabecera. La elección se recuerda en ese navegador.
+- **Sonido opcional** (clic, crujido del lacre, papel, campanilla), sintetizado con Web Audio y con botón para quitarlo.
+- En la portada, el renglón *Entrega* dice cuántos días faltan para el 25 de diciembre.
 - Diseño adaptado a móvil, incluidos los notch con `safe-area-inset`.
-- Respeta la opción del sistema *"reducir movimiento"*: quita las animaciones.
+- Respeta la opción del sistema *"reducir movimiento"*: quita las animaciones y pasa directo del sello a la tarjeta.
 
 ---
 
@@ -77,7 +79,7 @@ Web para organizar sorteos de amigo invisible a distancia. El organizador escrib
 ### Participantes
 1. Abre el enlace del grupo.
 2. Toca **tu** nombre y confirma **Sí, soy yo**.
-3. Toca el regalo 3 veces y descubre a quién le regalas.
+3. Pulsa el sello de lacre, espera a que se abra el sobre y rasca la lámina dorada.
 4. No se lo cuentes a nadie 🤫
 
 ---
@@ -93,7 +95,8 @@ amigo-invisible/
 │   ├── config.js       Configuración de Firebase (firebaseConfig)
 │   ├── app.js          Punto de entrada: arranque, navegación y pantallas
 │   ├── firebase.js     Conexión con Firebase y operaciones con la base de datos
-│   ├── effects.js      Luces, nieve, confeti, chispas, brillo con el ratón, ruleta, árbol y anillo
+│   ├── effects.js      Confeti, sonido, rasca y gana, sobre 2D y anillo de progreso
+│   ├── scene3d.js      Sobre lacrado en 3D (Three.js). Se descarga solo al llegar al sobre
 │   └── ui.js           Utilidades: crear elementos, cambiar de pantalla, avisos, colores, textos
 ├── firestore.rules     Reglas de seguridad de Firestore (se pegan en la consola de Firebase)
 └── README.md           Este documento
@@ -124,7 +127,8 @@ amigo-invisible/
 
 ```
 app.js ──► ui.js
-   │  └──► effects.js ──► ui.js
+   │  ├──► effects.js ──► ui.js
+   │  └┄┄► scene3d.js ──► Three.js (CDN)   (import dinámico, solo en la pantalla del sobre)
    └─────► firebase.js ──► config.js
                      └───► ui.js   (solo usa shuffled)
 ```
@@ -139,7 +143,7 @@ La navegación usa la URL con `history.pushState` y el evento `popstate`, sin re
 | `/#crear` | Formulario de nuevo sorteo | `screenCreate()` |
 | `/?s=ID_DEL_SORTEO` | *¿Quién eres?* de ese sorteo (el enlace que se comparte) | `screenDraw(id)` |
 
-*¿Eres X?* (`screenConfirm`) y el regalo (`screenGift`) son pantallas internas de un sorteo y no cambian la URL.
+*¿Eres X?* (dentro de `screenDraw`) y el sobre (`screenGift`) son pasos internos de un sorteo y no cambian la URL.
 
 ---
 
@@ -147,15 +151,15 @@ La navegación usa la URL con `history.pushState` y el evento `popstate`, sin re
 
 ### `index.html`
 Solo la estructura fija:
-- `.sky`: fondo de aurora con 3 manchas de color (`.blob`).
-- `#snow`: el lienzo `<canvas>` de la nieve.
-- `.hills`: SVG de las colinas nevadas.
-- `#lights`: la lista de la guirnalda, que se rellena desde JS.
+- `.airmail`: el borde de correo aéreo, fijo en el canto de la pantalla.
+- `.grain`: el grano de papel (un `feTurbulence` dibujado en una tesela pequeña que se repite).
+- Filtro SVG `#ink`: da el borde irregular de tinta a los tampones y al matasellos.
+- `.bar`: la cabecera, con la etiqueta de certificado (marca) y los botones de modo oscuro y sonido.
 - `#confetti`: el lienzo del confeti.
 - `#app`: el contenedor donde se pintan las pantallas.
 - `#toast`: el aviso flotante.
 
-Carga las fuentes de Google Fonts (Fraunces para títulos y Manrope para texto), `css/styles.css` y `js/app.js` como módulo.
+Carga las fuentes de Google Fonts (Fraunces para títulos, Manrope para texto y Square Peg para la letra a mano), GSAP por CDN, `css/styles.css` y `js/app.js` como módulo. Un script mínimo en el `<head>` aplica el modo oscuro guardado antes de pintar.
 
 ### `js/config.js`
 Exporta `firebaseConfig`. **Es el único archivo que hay que tocar para conectar la web a otro proyecto de Firebase.**
@@ -196,29 +200,34 @@ Es la única parte que habla con Firebase. El resto de la app no importa nada de
 | `readSecret(id, clave)` | Lee a quién le regala esa persona (solo quien cogió el nombre). |
 
 ### `js/effects.js`: efectos visuales
-
 | Exporta | Qué hace |
 |---|---|
-| `startLights()` | Crea 60 bombillas en la guirnalda, cada una con un retraso de parpadeo aleatorio. |
-| `startSnow()` | 90 copos en `<canvas>` con profundidad: los cercanos son más grandes, rápidos y opacos. El viento sigue la posición horizontal del ratón. |
-| `confetti()` | 200 papelitos con gravedad durante 3,4 s. |
-| `burst(elemento, n)` | Chispas en forma de estrella que salen del centro de un elemento (Web Animations API). |
-| `startPointerFX()` | En dispositivos con ratón: el brillo que sigue al cursor (clase `.spot`) y la inclinación 3D (clase `.tilt`). |
-| `spinReel(contenedor, nombres, ganador)` | La ruleta tipo tragaperras. Devuelve una promesa que se resuelve al acabar el giro. Ver [Algoritmos](#algoritmos). |
-| `treeSvg()` | El árbol de la portada en SVG. |
+| `confetti()` | 150 papelitos en oro, lacre y crema, con gravedad, durante 3,4 s. |
+| `sfx` | Sonidos sintetizados con Web Audio, sin archivos: `tick`, `tap`, `crack`, `paper`, `scratch` y `bell`. |
+| `isSoundOn()`, `setSound(v)` | Estado del sonido. Se guarda en `localStorage`. |
+| `scratchCard(canvas, opciones)` | El rasca y gana. Ver [Algoritmos](#algoritmos). |
+| `envelope()` | Las piezas del sobre 2D (alternativa al 3D). La coreografía está en `screenGift`. |
 | `progressRing(n, total)` | El anillo de progreso del organizador. |
 
+### `js/scene3d.js`: el sobre en 3D
+Exporta `createEnvelope3D(contenedor, opciones)`, que monta la escena con Three.js y devuelve:
+- `hit(evento)`: si el toque ha caído sobre el sello.
+- `open()`: rompe el sello, abre la solapa y saca la tarjeta. Devuelve una promesa que se cumple al terminar.
+- `setTheme(oscuro)`: cambia la luz al pasar de modo claro a oscuro.
+- `dispose()`: libera la memoria gráfica al salir de la pantalla.
+
+El sobre se construye en código (planos de papel, solapa con bisagra) y el sello es un perfil torneado con el borde irregular; los tres trozos son cuñas macizas del mismo perfil. `app.js` lo carga con `import()` solo cuando hace falta y, si no hay WebGL 2, el móvil tiene poca memoria, la descarga tarda más de 4 s o algo falla, usa el sobre 2D.
+
 ### `js/app.js`: pantallas y navegación
-1. Arranca los efectos y comprueba la configuración. Si falta, enseña *"Conecta la base de datos"*.
+1. Conecta los botones de sonido y de modo oscuro, y comprueba la configuración. Si falta, enseña *"Falta conectar la base de datos"*.
 2. Conecta con Firebase. Si falla, enseña *"No se puede conectar"* con el código de error.
-3. `route()` decide la pantalla según la URL. `go(url)` navega. `stopWatching()` cierra la escucha en directo del sorteo anterior.
+3. `route()` decide la pantalla según la URL. `go(url)` navega. `stopWatching()` cierra la escucha en directo del sorteo anterior y `leaveGift()` desmonta el sobre 3D.
 4. Pantallas:
-   - `screenHome()`: portada, cuenta atrás, 3 pasos y *Tus sorteos*.
-   - `screenCreate()`: formulario. Las etiquetas de nombres se repintan sin rehacer la pantalla, para no perder el foco del campo.
-   - `doCreate()`: anima los papelitos mientras guarda y luego enseña el enlace.
-   - `screenDraw(id)`: *¿Quién eres?* y panel del organizador. Se repinta con cada cambio de `watchClaims`.
-   - `screenConfirm(id, d, clave)`: *¿Eres X?*. Al confirmar llama a `claim()`.
-   - `screenGift(id, d, clave)`: el regalo, la ruleta y el resultado.
+   - `screenHome()`: portada (sello, matasellos, renglones de dirección), recorrido de un sorteo y *Tus sorteos*.
+   - `screenCreate()`: formulario. La lista de nombres se repinta sin rehacer la pantalla, para no perder el foco del campo.
+   - `doCreate()`: anima los sobres mientras guarda y luego enseña el enlace.
+   - `screenDraw(id)`: *¿Quién eres?*, la confirmación *¿Eres X?* en el propio renglón (llama a `claim()`) y el panel del organizador. Se repinta con cada cambio de `watchClaims`.
+   - `screenGift(id, d, clave)`: el sobre (3D o 2D), el rasca y gana y el resultado.
    - `askDelete(...)`: confirmación de borrado dentro de la propia página. No usa `confirm()`.
 
 ### `css/styles.css`
@@ -238,10 +247,10 @@ screenCreate ──"Hacer el sorteo"──► doCreate
 
 ### Entrar como participante
 ```
-?s=ID → screenDraw → toca su nombre → screenConfirm → "Sí, soy yo"
+?s=ID → screenDraw → toca su nombre → "¿Eres X?" en el renglón → "Sí, soy yo"
    │ claim(id, clave)        → transacción: crea claims/{clave} con su uid
    │                           (si ya existe → "Alguien ya ha entrado como X")
-   └─► screenGift → readSecret(id, clave) → 3 toques → spinReel → resultado
+   └─► screenGift → readSecret(id, clave) → romper el sello → rasca y gana → resultado
 ```
 
 ### Volver a ver el resultado
@@ -268,12 +277,11 @@ Así se forma un único círculo, y queda garantizado que:
 
 Comprobado con 100.000 sorteos simulados de 9 personas: 0 fallos.
 
-### La ruleta: `spinReel()`
-- **Tira de 5 filas** (`.reel-row`) dentro de una ventana de 3 filas de alto. Una posición continua `pos` avanza a velocidad `v` (nombres por segundo). La parte decimal mueve la tira con `translate3d` y la parte entera decide qué nombres se ven. Las filas lejos del centro se hacen más pequeñas y transparentes.
-- **Aceleración**: `v` va de `V0 = 3` a `V1 = 17` nombres por segundo con una curva suave (*smoothstep* en escala exponencial). Llega al máximo al 75 % del tiempo (`DURATION = 2800` ms) y se mantiene. A 17 nombres por segundo, cada uno dura unos 60 ms (casi 4 fotogramas), así que **siempre se ve cómo cambian**.
-- **Sin repeticiones seguidas**: los nombres salen por rondas barajadas, con todos los nombres una vez por ronda. Si el primero de una ronda coincide con el último de la anterior, se manda al final de la ronda. Comprobado con 10.000 ruletas: 0 repeticiones.
-- **Final instantáneo**: cuando se acaba el tiempo se resuelve la promesa y `screenGift` sustituye la ruleta por el nombre ganador (`.name.land`) de golpe, sin frenar, con rayos, chispas y confeti.
-- La ruleta solo muestra los **otros** nombres (nunca el tuyo).
+### El rasca y gana: `scratchCard()`
+- La lámina dorada se dibuja en un `<canvas>` encima del nombre; al frotar se borra con `globalCompositeOperation = "destination-out"`.
+- **Progreso sin leer píxeles**: la lámina se divide en una rejilla de 30 × 10 celdas que se marcan cuando el dedo pasa por encima. Así se evita leer los píxeles con `getImageData` en cada movimiento, que es lento en móvil.
+- Al despejar el **47 %** se desvanece el resto y se revela el nombre. El botón *Revelar de golpe* hace lo mismo sin frotar.
+- Mientras se rasca, la página queda fija (clase `lock` en `<html>`) para que no se desplace si el dedo se sale de la lámina.
 
 ---
 
@@ -331,48 +339,46 @@ Detalles que conviene saber si se tocan las reglas:
 ---
 
 ## Diseño y animaciones
+La web imita el correo postal: la pantalla es un sobre de correo aéreo.
 
 ### Variables (`:root` en `styles.css`)
 
 | Variable | Uso |
 |---|---|
-| `--bg`, `--bg2` | Fondo verde noche |
-| `--fg`, `--muted` | Texto principal (crema) y secundario |
-| `--line`, `--glass`, `--glass2` | Bordes y fondos de cristal |
-| `--red`, `--red2` | Botón principal y regalo |
-| `--gold`, `--gold2` | Acentos dorados, títulos y ruleta |
-| `--green` | Estados "ha entrado" |
-| `--display`, `--body` | Fuentes: Fraunces (títulos) y Manrope (texto) |
-| `--ease-out`, `--ease-spring` | Curvas de animación comunes |
+| `--paper`, `--card` | Papel de fondo y papel de las piezas (resguardos, etiqueta) |
+| `--ink`, `--ink2` | Tinta principal y secundaria |
+| `--line` | Renglones y líneas finas |
+| `--lacre`, `--lacre-t` | Rojo lacre para rellenos y para texto |
+| `--stripe2` | Segunda raya del borde de correo aéreo |
+| `--pen` | Tinta de la letra a mano |
+| `--gold` | Dorado |
+| `--display`, `--body`, `--hand` | Fuentes: Fraunces, Manrope y Square Peg |
 
-Los colores de las bolas de las personas están en `PALETTE`, dentro de `js/ui.js`.
+El modo oscuro redefine estas variables en `:root[data-theme="dark"]`. La tarjeta del rasca y gana y los sobres conservan los colores de papel en los dos modos.
 
 ### Componentes (clases CSS)
 
 | Clase | Qué es |
 |---|---|
-| `.card` | Tarjeta de cristal con desenfoque de fondo |
-| `.card.glow` | Tarjeta con borde de degradado que gira (`@property --ang`) |
-| `.spot` | Brillo que sigue al ratón (lo controla `startPointerFX`) |
-| `.tilt` | Inclinación 3D con el ratón |
-| `.primary`, `.ghost`, `.danger`, `.big`, `.sm`, `.shine` | Botones: principal, secundario, peligro, grande, pequeño y destello automático |
-| `.hero`, `.eyebrow`, `.badge`, `.steps` | Cabeceras, antetítulo con ✦, cuenta atrás y los 3 pasos |
-| `.chips` | Etiquetas de nombres en *Crear* |
-| `.people`, `.person`, `.avatar` | Tarjetas de *¿Quién eres?* con la bola de Navidad |
-| `.list`, `.status`, `.ring` | Listas, estados y anillo de progreso |
-| `.stage`, `.gift`, `.taps` | Escenario del regalo, el regalo y los 3 puntos |
-| `.reel`, `.reel-row`, `.reel-frame`, `.name.land` | Ruleta y nombre final |
-| `.lights`, `.sky`, `.hills` | Decoración de fondo |
+| `.airmail`, `.grain` | Borde a rayas y grano de papel |
+| `.rlabel`, `.toggles` | Etiqueta de certificado (marca) y botones de la cabecera |
+| `.btn`, `.quiet`, `.sm`, `.danger` | Botón principal, botón de texto, tamaño pequeño y acción de borrar |
+| `.front`, `.postage`, `.stamp`, `.postmark`, `.address` | Portada: sello, matasellos y renglones de dirección |
+| `.route` | El recorrido de un sorteo |
+| `.slip` | Resguardo de un sorteo en *Tus sorteos* |
+| `.ledger`, `.rowb`, `.rub`, `.ask` | Hoja de registro, renglón, tampón y confirmación *¿Eres X?* |
+| `.hand` | Letra a mano (todo nombre de persona) |
+| `.owner`, `.list`, `.ring` | Panel del organizador |
+| `.stage`, `.to`, `.scene`, `.scene3d` | Pantalla del sobre y contenedor de la escena |
+| `.env`, `.seal`, `.letter` | Piezas del sobre 2D |
+| `.ticket`, `.scratch` | Tarjeta con el rasca y gana |
 
-### Animaciones principales (`@keyframes`)
-- `rise`: entrada de bloques (suben, aparecen y se enfocan), escalonada con `--n`.
-- `popin` y `chipin` / `chipout`: tarjetas de personas y etiquetas.
-- `shake`, `lidoff`, `squash`, `bob`, `pulse`: el regalo.
-- `land`: el nombre ganador.
-- `angle`: el borde que gira. `shimmer`: el brillo de los títulos. `shine`: el destello de los botones.
-- `twinkle`, `starpulse`, `float`, `drift`, `ping`: luces, estrella, árbol, aurora y cuenta atrás.
+### Animaciones
+- La apertura del sobre la dirige **GSAP** (`screenGift` para el 2D y `scene3d.js` para el 3D).
+- El cambio de pantalla usa la **View Transitions API** (`show()` en `ui.js`), con cambio normal si el navegador no la soporta.
+- `@keyframes`: `stampin` (el matasellos al cargar la portada), `writein` (un nombre recién añadido), `sealpulse` (el sello 2D), `spin` y `toastin`.
 
-Con *reducir movimiento* activado, una regla al final del CSS deja todas las animaciones casi a 0, y los efectos de JS (nieve, confeti, chispas, ruleta) no se ejecutan.
+Con *reducir movimiento* activado, una regla al final del CSS deja las animaciones casi a 0, no se carga el 3D y el sello lleva directo a la tarjeta.
 
 ---
 
@@ -447,14 +453,15 @@ Si se deja vacío, la página muestra *"Conecta la base de datos"*.
 | Quiero cambiar… | Dónde |
 |---|---|
 | Colores generales | Variables de `:root` en `css/styles.css` |
-| Colores de las bolas de las personas | `PALETTE` en `js/ui.js` |
-| Fuentes | Enlace de Google Fonts en `index.html` y `--display` / `--body` en el CSS |
+| Fuentes | Enlace de Google Fonts en `index.html` y `--display` / `--body` / `--hand` en el CSS |
 | Textos de las pantallas | Funciones `screen…` en `js/app.js` |
 | Mínimo o máximo de personas | `js/app.js` (`screenCreate`: `>= 3`, `>= 60`) **y** `firestore.rules` (`size() >= 3`, `<= 60`). Hay que cambiar los dos y volver a publicar las reglas. |
 | Largo máximo de un nombre | `.slice(0, 40)` en `screenCreate` |
-| Duración o velocidad de la ruleta | `DURATION`, `V0` y `V1` en `spinReel()` (`js/effects.js`). No subas `V1` mucho de 17 o los nombres dejarán de distinguirse. |
-| Toques para abrir el regalo | `taps` en `screenGift()` (`js/app.js`), y los 3 `<i>` de `.taps` |
-| Cantidad de nieve, confeti o luces | `startSnow()` (90), `confetti()` (200) y `startLights()` (60) en `js/effects.js` |
+| Cuánto hay que rascar para revelar | `threshold` en `scratchCard()` (`js/effects.js`) |
+| Ritmo de la apertura del sobre 3D | La línea de tiempo de `open()` en `js/scene3d.js` |
+| Monograma del sello | El texto `"AI"` en `js/scene3d.js` (3D) y en `envelope()` de `js/effects.js` (2D) |
+| Colores del modo oscuro | `:root[data-theme="dark"]` en `css/styles.css` |
+| Cantidad de confeti | `confetti()` (150) en `js/effects.js` |
 | Reglas de seguridad | `firestore.rules`, y luego **publicarlas en la consola de Firebase** |
 
 Convenciones del código:
@@ -489,7 +496,7 @@ Convenciones del código:
 | *"Sin permiso para borrar"* | Las reglas publicadas son antiguas | Publica el `firestore.rules` actual |
 | *"Sorteo no encontrado"* | Enlace cortado, o el sorteo se borró | Copia el enlace del sorteo actual desde *Tus sorteos* |
 | Los nombres salen como *"Ya ha entrado"* en un sorteo recién creado | Se está abriendo el enlace de un sorteo anterior | Usa el enlace nuevo; cada sorteo tiene el suyo (`?s=…`). Borra los viejos con **Borrar** para evitar líos. |
-| *"No se puede abrir tu regalo"* | El nombre se cogió en otro móvil o navegador | El organizador pulsa **Liberar** |
+| *"No se puede abrir tu sobre"* | El nombre se cogió en otro móvil o navegador | El organizador pulsa **Liberar** |
 | El desplegable de ubicación de Firestore no se abre | Fallo de carga de la consola | Recarga, desactiva el bloqueador de anuncios o créala desde Google Cloud Console |
 
 ---
@@ -500,9 +507,13 @@ Convenciones del código:
 2. **Versión 2: enlace único y animaciones (Claude Artifact).** Llegaron la pantalla *¿Quién eres?*, el regalo, la ruleta, el confeti y la nieve. Problemas: la página era privada por defecto y cualquiera podía tocar el nombre de otro y ver su resultado.
 3. **Versión 3: archivo HTML independiente.** Se exportó con un sorteo fijo de 8 personas para alojarlo fuera de claude.ai, en GitHub Pages.
 4. **Versión 4: GitHub Pages + Firebase.** Sorteos ilimitados, un enlace por sorteo, **bloqueo real de nombres** y **resultados protegidos por el servidor**. Probada con los emuladores de Firebase.
-5. **Versión 5 (actual): rediseño navideño y código separado.**
+5. **Versión 5: rediseño navideño y código separado.**
    - El código se separó en `index.html`, `css/` y `js/`, en módulos.
    - Formulario de crear solo con nombres.
    - Borrar sorteos.
    - Ruleta nueva tipo tragaperras: acelera, sin nombres repetidos seguidos y con final instantáneo.
    - Diseño navideño moderno: aurora, luces, nieve con profundidad, tarjetas de cristal, bordes animados, chispas y anillo de progreso.
+6. **Versión 6 (actual): correo secreto.**
+   - Estética de correo postal: borde de sobre aéreo, sello con matasellos, letra a mano y tampones.
+   - El regalo y la ruleta se sustituyen por un sobre lacrado en 3D y un rasca y gana.
+   - Modo claro y oscuro, sonido opcional y transiciones entre pantallas.
