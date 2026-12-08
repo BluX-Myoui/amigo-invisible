@@ -380,7 +380,9 @@ async function screenGift(id, d, key) {
       .to(E.halfR, { x: 22, y: 270, rotation: 70, opacity: 0, duration: .85, ease: "power2.in" }, "<.04")
       .to(E.env, { y: 70, duration: .9, ease: "power2.inOut" }, "-=.45")
       .to(E.flap, { rotateX: 180, duration: .9, ease: "power2.inOut", onStart: () => sfx.paper() }, "<")
-      .set(E.flap, { zIndex: 1 }, "<.45")           // a medio giro pasa por detrás de la tarjeta
+      .set(E.flap, { zIndex: 1 }, "<.45")           // a medio giro (de canto) pasa por detrás de la tarjeta…
+      .set(E.fOut, { visibility: "hidden" }, "<")   // …y se cambia la cara exterior por el forro
+      .set(E.fIn, { visibility: "visible" }, "<")
       .to(E.letter, { yPercent: -58, duration: .75, ease: "power3.out", onStart: () => sfx.paper() })
       .to(E.scene, { y: 30, opacity: 0, duration: .35, ease: "power2.in" }, "+=.15");
   });

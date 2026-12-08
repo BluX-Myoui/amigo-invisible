@@ -185,10 +185,10 @@ export function envelope() {
   const front = svg("env-front", "0 0 300 200",
     `<path d="M0 0L150 108L300 0V200H0Z" fill="#F7F1E4" ${edge}/>
      <path d="M0 200L118 85M300 200L182 85" fill="none" stroke="rgba(22,40,33,.14)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
-  const flap = el("div", { class: "env-flap" },
-    svg("f-out", "0 0 300 120", `<path d="M0 0H300L150 120Z" fill="#FBF8F1" ${edge}/>`),
-    svg("f-in", "0 0 300 120", `<defs><pattern id="lin" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1" fill="rgba(180,138,62,.55)"/></pattern></defs>
-      <path d="M0 0H300L150 120Z" fill="#1F3A30"/><path d="M0 0H300L150 120Z" fill="url(#lin)" ${edge}/>`));
+  const fOut = svg("f-out", "0 0 300 120", `<path d="M0 0H300L150 120Z" fill="#FBF8F1" ${edge}/>`);
+  const fIn = svg("f-in", "0 0 300 120", `<defs><pattern id="lin" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1" fill="rgba(180,138,62,.55)"/></pattern></defs>
+      <path d="M0 0H300L150 120Z" fill="#1F3A30"/><path d="M0 0H300L150 120Z" fill="url(#lin)" ${edge}/>`);
+  const flap = el("div", { class: "env-flap" }, fOut, fIn);
   const face = () => el("div", { class: "seal-face" }, el("i", {}, "AI"));
   const halfL = el("div", { class: "seal-half l" }, face());
   const halfR = el("div", { class: "seal-half r" }, face());
@@ -196,7 +196,7 @@ export function envelope() {
   const letter = el("div", { class: "letter", "aria-hidden": "true" }, "✦");
   const env = el("div", { class: "env" }, el("div", { class: "env-back" }), letter, front, flap, seal);
   const scene = el("div", { class: "env-scene" }, env);
-  return { scene, env, flap, letter, seal, halfL, halfR };
+  return { scene, env, flap, fOut, fIn, letter, seal, halfL, halfR };
 }
 
 // ---------- anillo de progreso (organizador) ----------

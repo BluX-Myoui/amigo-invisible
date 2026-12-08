@@ -176,8 +176,9 @@ input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgb
 .env-front { z-index: 3 }
 .env-flap, .letter, .seal-half { will-change: transform }
 .env-flap { position: absolute; left: 0; right: 0; top: 0; height: 60%; z-index: 4; transform-origin: 50% 0; transform-style: preserve-3d }
-.env-flap svg { backface-visibility: hidden; -webkit-backface-visibility: hidden }
-.env-flap .f-in { transform: rotateX(180deg) }
+/* La cara interior (forro) está oculta hasta que la solapa pasa de canto; se cambia desde JS.
+   No se usa backface-visibility porque en algunos móviles parpadea al crear el sobre. */
+.env-flap .f-in { transform: rotateX(180deg); visibility: hidden }
 .seal { position: absolute; left: calc(50% - 41px); top: calc(60% - 41px); width: 82px; height: 82px; z-index: 5; padding: 0; border: 0; background: none; border-radius: 50%; animation: sealpulse 2.6s ease-in-out infinite }
 .seal:disabled { opacity: 1; cursor: default; animation: none }
 .seal-half { position: absolute; inset: 0 }
